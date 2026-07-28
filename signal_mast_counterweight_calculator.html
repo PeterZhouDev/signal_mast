@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" class="app-shell">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Signal Mast Counterweight Calculator</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="app-body">
+
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="brand-mark">
+        <svg class="icon icon--lg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <h1 class="brand-title">Signal Mast Counterweight Calculator</h1>
+        <p class="brand-subtitle">Torque balance & counterweight sizing</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div id="presetStrip" class="preset-strip"></div>
+
+      <button onclick="copySummaryToClipboard()" class="copy-button">
+        <svg class="icon icon--sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+        Copy Summary
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+
+    <div class="column column--left">
+
+      <section class="panel">
+        <div class="panel__header">
+          <h2 class="panel__title">
+            <span class="section-dot"></span>
+            1. Base Mast Configuration
+          </h2>
+          <span class="badge" id="fulcrumBadge">
+            Fulcrum: 1850 mm
+          </span>
+        </div>
+
+        <div class="field-grid field-grid--2">
+          <div class="field">
+            <label class="field__label">Mast Type</label>
+            <select id="mastType" onchange="updateMastType()" class="select-control">
+              <option value="TALL">Tall Mast (Fulcrum @ 1850mm)</option>
+              <option value="SHORT">Short Mast (Fulcrum @ 1430mm)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field__label">Total Height (mm)</label>
+            <input type="number" id="mastHeight" value="4800" min="2000" max="6000" step="50" oninput="updateCalculations()" class="field__control field__control--mono">
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__header">
+          <h2 class="panel__title">
+            <span class="section-dot"></span>
+            2. Mounted Signal Heads
+          </h2>
+          <button onclick="addSignalRow()" class="add-button">
+            <svg class="icon icon--sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            Add Head
+          </button>
+        </div>
+
+        <div id="signalsContainer" class="signal-list">
+          <!-- Rows inserted via JS -->
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__header">
+          <h2 class="panel__title">
+            <span class="section-dot"></span>
+            3. Fine-Tune Component Mass (kg)
+          </h2>
+          <button onclick="resetComponentMasses()" class="section-action link-button">
+            Reset Defaults
+          </button>
+        </div>
+
+        <div id="massInputs" class="field-grid field-grid--3"></div>
+      </section>
+
+    </div>
+
+    <div class="column column--right">
+
+      <section class="panel panel--hero">
+        <div class="panel__header panel__header--hero">
+          <span class="result-label">Required Counterweights</span>
+          <span id="toastMessage" class="toast">Copied to clipboard!</span>
+        </div>
+
+        <div class="hero-grid">
+          <div class="metric-card metric-card--accent">
+            <span class="metric-card__label">Total Mass</span>
+            <span class="metric-card__value metric-card__value--white" id="totalCwWeight">153 kg</span>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-card__value">
+              <span class="metric-card__value--rail" id="count18kg">8</span>
+              <span class="result-label">×</span>
+            </div>
+            <span class="metric-card__label">18 kg Plates</span>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-card__value">
+              <span class="metric-card__value--amber" id="count9kg">1</span>
+              <span class="result-label">×</span>
+            </div>
+            <span class="metric-card__label">9 kg Plate</span>
+          </div>
+
+        </div>
+
+        <div class="summary-row">
+          <span>Net Moment: <strong id="totalMomentDisplay">0.0 kg·m</strong></span>
+          <span>Target Mass: <strong id="exactTargetDisplay">0.0 kg</strong></span>
+        </div>
+
+        <div class="panel__footer">
+          <button onclick="toggleInlineMoments()" class="summary-toggle">
+            <span class="summary-label">
+              <svg class="icon icon--sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+              Optional Component Moments Breakdown
+            </span>
+            <span id="inlineMomentsChevron" class="chevron">▼</span>
+          </button>
+
+          <div id="inlineMomentsContainer" class="moments-list hidden">
+            <!-- Dynamically populated mini component moments list -->
+          </div>
+        </div>
+      </section>
+
+      <section class="tabcontent">
+        <div class="tabbar">
+          <div class="tabbar__group">
+            <button id="btnTabSchematic" onclick="switchView('schematic')" class="tab tab--active">
+              Lever Arm Schematic
+            </button>
+            <button id="btnTabBreakdown" onclick="switchView('breakdown')" class="tab tab--inactive">
+              Component Breakdown
+            </button>
+          </div>
+        </div>
+
+        <div id="viewSchematic" class="schematic-frame">
+          <canvas id="mastCanvas"></canvas>
+        </div>
+
+        <div id="viewBreakdown" class="breakdown-frame hidden">
+          <table class="breakdown-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Arm (d)</th>
+                <th>Mass × Arm Formula</th>
+                <th>Moment</th>
+                <th>% Contribution</th>
+              </tr>
+            </thead>
+            <tbody id="breakdownTableBody">
+              <!-- Dynamically populated breakdown -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
